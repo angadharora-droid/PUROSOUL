@@ -17,7 +17,15 @@ import { fetchValidationEmails, updateValidationEmails } from '@/api/settings';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { getApiErrorMessage } from '@/lib/api';
-import { checkNewPassword, isValidPhone, isWeakPin, passwordRuleMessage, WEAK_PIN_MESSAGE } from '@/lib/credentials';
+import {
+  checkLoginId,
+  checkNewPassword,
+  isValidPhone,
+  isWeakPin,
+  normalizeLoginId,
+  passwordRuleMessage,
+  WEAK_PIN_MESSAGE,
+} from '@/lib/credentials';
 import type { Role, User } from '@/types';
 
 interface PasswordForm {
@@ -34,11 +42,13 @@ interface NewUserForm {
   password: string;
   role: Role;
   phone: string;
+  loginId: string;
 }
 
 interface EditUserForm {
   role: Role;
   phone: string;
+  loginId: string;
   password: string;
 }
 
@@ -124,11 +134,15 @@ export default function SettingsPage() {
   const newUserRole = newUserForm.watch('role');
   const createUserMutation = useMutation({
     mutationFn: (values: NewUserForm) =>
-      createUser({ ...values, phone: values.phone.trim() || undefined }),
+      createUser({
+        ...values,
+        phone: values.phone.trim() || undefined,
+        loginId: normalizeLoginId(values.loginId) || undefined,
+      }),
     onSuccess: () => {
       toast.success('User created');
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      newUserForm.reset({ name: '', email: '', password: '', role: 'sales', phone: '' });
+      newUserForm.reset({ name: '', email: '', password: '', role: 'sales', phone: '', loginId: '' });
       setUserModalOpen(false);
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
@@ -144,11 +158,11 @@ export default function SettingsPage() {
   });
 
   const [editingUser, setEditingUser] = useState<User | null>(null);
-  const editForm = useForm<EditUserForm>({ defaultValues: { role: 'sales', phone: '', password: '' } });
+  const editForm = useForm<EditUserForm>({ defaultValues: { role: 'sales', phone: '', loginId: '', password: '' } });
   const editRole = editForm.watch('role');
 
   const openEditUser = (u: User) => {
-    editForm.reset({ role: u.role, phone: u.phone ?? '', password: '' });
+    editForm.reset({ role: u.role, phone: u.phone ?? '', loginId: u.loginId ?? '', password: '' });
     setEditingUser(u);
   };
 
@@ -157,6 +171,7 @@ export default function SettingsPage() {
       updateUser(id, {
         role: values.role,
         phone: values.phone.trim(),
+        loginId: normalizeLoginId(values.loginId),
         ...(values.password ? { password: values.password } : {}),
       }),
     onSuccess: () => {
@@ -171,6 +186,11 @@ export default function SettingsPage() {
     () => [
       { accessorKey: 'name', header: 'Name' },
       { accessorKey: 'email', header: 'Email' },
+      {
+        accessorKey: 'loginId',
+        header: 'Login ID',
+        cell: ({ getValue }) => getValue<string>() || '—',
+      },
       {
         accessorKey: 'phone',
         header: 'Phone',
@@ -436,6 +456,14 @@ export default function SettingsPage() {
               pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email' },
             })}
           />
+          <Input
+            label="Login ID"
+            placeholder="e.g. rakesh.k"
+            autoComplete="off"
+            hint="Optional — they can sign in with this instead of their email."
+            error={newUserForm.formState.errors.loginId?.message}
+            {...newUserForm.register('loginId', { validate: (v) => checkLoginId(v ?? '') })}
+          />
           <Select label="Role" required {...newUserForm.register('role')}>
             <option value="sales">Sales Employee</option>
             <option value="admin">Administrator</option>
@@ -486,6 +514,14 @@ export default function SettingsPage() {
             <option value="sales">Sales Employee</option>
             <option value="admin">Administrator</option>
           </Select>
+          <Input
+            label="Login ID"
+            placeholder="e.g. rakesh.k"
+            autoComplete="off"
+            hint="They can sign in with this instead of their email. Leave blank to remove it."
+            error={editForm.formState.errors.loginId?.message}
+            {...editForm.register('loginId', { validate: (v) => checkLoginId(v ?? '') })}
+          />
           <Input
             label="Phone Number"
             type="tel"

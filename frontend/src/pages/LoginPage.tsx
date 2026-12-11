@@ -7,7 +7,7 @@ import Button from '@/components/ui/Button';
 import { Input, PasswordInput } from '@/components/ui/FormControls';
 import { useAuth } from '@/context/AuthContext';
 import { getApiErrorMessage } from '@/lib/api';
-import { isValidPhone } from '@/lib/credentials';
+import { isValidLoginId, isValidPhone } from '@/lib/credentials';
 
 interface LoginForm {
   identifier: string;
@@ -57,21 +57,23 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
             <Input
-              label="Email or phone number"
+              label="Email, phone number or login ID"
               type="text"
-              placeholder="you@company.com or 98765 43210"
+              placeholder="you@company.com, 98765 43210 or rakesh.k"
               autoComplete="username"
               required
               hint="Phone number sign-in is available for admins only."
               error={errors.identifier?.message}
               {...register('identifier', {
-                required: 'Email or phone number is required',
+                required: 'Email, phone number or login ID is required',
                 validate: (value) => {
                   const v = value.trim();
                   if (v.includes('@')) {
                     return /^\S+@\S+\.\S+$/.test(v) || 'Enter a valid email address';
                   }
-                  return isValidPhone(v) || 'Enter a valid email address or phone number';
+                  return (
+                    isValidPhone(v) || isValidLoginId(v) || 'Enter a valid email address, phone number or login ID'
+                  );
                 },
               })}
             />

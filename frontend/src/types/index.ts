@@ -12,6 +12,7 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
+  loginId?: string;
   role: Role;
   isActive: boolean;
   createdAt: string;

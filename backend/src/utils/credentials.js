@@ -14,6 +14,26 @@ export function phonesMatch(a, b) {
   return na.length > 0 && na === normalizePhone(b);
 }
 
+/**
+ * Login IDs are set per user by an admin: 3–30 small letters, digits, dot,
+ * underscore or hyphen, starting with a letter — so one can never look like an
+ * email (no '@') or a phone number (always has a letter).
+ */
+const LOGIN_ID_RE = /^[a-z][a-z0-9._-]{2,29}$/;
+
+export const LOGIN_ID_RULE_MESSAGE =
+  'Login ID: 3 to 30 letters, numbers, dots, dashes or underscores, starting with a letter (for example rakesh.k).';
+export const LOGIN_ID_TAKEN_MESSAGE = 'That login ID is already taken.';
+
+/** Login IDs are kept trimmed and in small letters, so "Rakesh.K" is "rakesh.k". */
+export function normalizeLoginId(value = '') {
+  return String(value ?? '').trim().toLowerCase();
+}
+
+export function isValidLoginId(value) {
+  return typeof value === 'string' && LOGIN_ID_RE.test(value);
+}
+
 const PIN_RE = /^\d{6}$/;
 
 export const WEAK_PIN_MESSAGE =

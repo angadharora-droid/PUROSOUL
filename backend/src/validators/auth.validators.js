@@ -4,10 +4,10 @@ import { newPasswordError } from '../utils/credentials.js';
 export const loginRules = [
   body('identifier')
     .isString()
-    .withMessage('Email or phone number is required')
+    .withMessage('Email, phone number or login ID is required')
     .trim()
     .notEmpty()
-    .withMessage('Email or phone number is required'),
+    .withMessage('Email, phone number or login ID is required'),
   body('password').notEmpty().withMessage('PIN or password is required'),
 ];
 

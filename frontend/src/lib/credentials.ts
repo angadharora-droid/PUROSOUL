@@ -38,3 +38,23 @@ export function isValidPhone(value: string) {
   const digits = value.replace(/\D/g, '');
   return digits.length >= 10 && digits.length <= 15;
 }
+
+/** 3–30 small letters, digits, dot, underscore or hyphen, starting with a letter. */
+const LOGIN_ID_RE = /^[a-z][a-z0-9._-]{2,29}$/;
+
+export const LOGIN_ID_RULE_MESSAGE =
+  'Login ID: 3 to 30 letters, numbers, dots, dashes or underscores, starting with a letter (for example rakesh.k).';
+
+/** Login IDs are kept trimmed and in small letters, so "Rakesh.K" is "rakesh.k". */
+export function normalizeLoginId(value: string) {
+  return value.trim().toLowerCase();
+}
+
+export function isValidLoginId(value: string) {
+  return LOGIN_ID_RE.test(normalizeLoginId(value));
+}
+
+/** react-hook-form validate result for the optional Login ID field (blank is allowed). */
+export function checkLoginId(value: string): true | string {
+  return !value.trim() || isValidLoginId(value) || LOGIN_ID_RULE_MESSAGE;
+}

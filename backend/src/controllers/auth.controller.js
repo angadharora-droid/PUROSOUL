@@ -4,15 +4,22 @@ import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { signToken } from '../middleware/auth.js';
 import { verifySsoToken } from '../lib/ssoClient.js';
-import { phonesMatch } from '../utils/credentials.js';
+import { phonesMatch, normalizeLoginId } from '../utils/credentials.js';
 import { MAX_LOGIN_ATTEMPTS, LOGIN_LOCK_MINUTES } from '../config/constants.js';
 
 const CREDENTIAL_FIELDS = '+password +loginAttempts +lockUntil';
 
-/** Email identifiers match any user; phone identifiers match admin accounts only. */
+/**
+ * Email identifiers match any user; anything with a letter in it is a login ID
+ * (login IDs always start with a letter) and matches any user; phone
+ * identifiers match admin accounts only.
+ */
 async function findUserByIdentifier(identifier) {
   if (identifier.includes('@')) {
     return User.findOne({ email: identifier.trim().toLowerCase() }).select(CREDENTIAL_FIELDS);
+  }
+  if (/[a-z]/i.test(identifier)) {
+    return User.findOne({ loginId: normalizeLoginId(identifier) }).select(CREDENTIAL_FIELDS);
   }
   const admins = await User.find({ role: 'admin', phone: { $exists: true, $nin: [null, ''] } }).select(
     CREDENTIAL_FIELDS

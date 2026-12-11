@@ -14,6 +14,14 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     phone: { type: String, trim: true },
+    // Optional sign-in name set by an admin. Left unset (never '' or null) when
+    // an account has none, so the unique index below only covers real IDs.
+    loginId: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      set: (value) => (typeof value === 'string' && value.trim() ? value : undefined),
+    },
     password: {
       type: String,
       required: [true, 'Password is required'],
@@ -32,6 +40,9 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Unique only among accounts that have a login ID (works on MongoDB and DocumentDB).
+userSchema.index({ loginId: 1 }, { unique: true, partialFilterExpression: { loginId: { $gt: '' } } });
 
 userSchema.pre('save', async function hashPassword(next) {
   if (!this.isModified('password')) return next();
