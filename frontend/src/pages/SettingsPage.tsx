@@ -17,7 +17,7 @@ import { fetchValidationEmails, updateValidationEmails } from '@/api/settings';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { getApiErrorMessage } from '@/lib/api';
-import { isValidPasswordForRole, isValidPhone, passwordRuleMessage } from '@/lib/credentials';
+import { checkNewPassword, isValidPhone, isWeakPin, passwordRuleMessage, WEAK_PIN_MESSAGE } from '@/lib/credentials';
 import type { Role, User } from '@/types';
 
 interface PasswordForm {
@@ -268,24 +268,22 @@ export default function SettingsPage() {
               className="space-y-4"
               noValidate
             >
-              {isAdmin && (
-                <Select
-                  label="Password Type"
-                  hint="PIN sign-in is available for admin accounts only."
-                  value={pwMode}
-                  onChange={(e) => changePwMode(e.target.value as PasswordMode)}
-                >
-                  <option value="text">Text password</option>
-                  <option value="pin4">4-digit PIN</option>
-                  <option value="pin6">6-digit PIN</option>
-                </Select>
-              )}
+              <Select
+                label="New PIN or password"
+                hint={passwordRuleMessage(isAdmin ? 'admin' : 'sales')}
+                value={pwMode}
+                onChange={(e) => changePwMode(e.target.value as PasswordMode)}
+              >
+                <option value="text">Text password</option>
+                {isAdmin && <option value="pin4">4-digit PIN</option>}
+                <option value="pin6">6-digit PIN</option>
+              </Select>
               <PasswordInput
-                label="Current Password"
+                label="Current PIN or password"
                 autoComplete="current-password"
                 required
                 error={pwForm.formState.errors.currentPassword?.message}
-                {...pwForm.register('currentPassword', { required: 'Current password is required' })}
+                {...pwForm.register('currentPassword', { required: 'Current PIN or password is required' })}
               />
               <PasswordInput
                 label={pwMode === 'text' ? 'New Password' : `New ${pinLength}-digit PIN`}
@@ -306,6 +304,7 @@ export default function SettingsPage() {
                           value: pwMode === 'pin4' ? /^\d{4}$/ : /^\d{6}$/,
                           message: `PIN must be exactly ${pinLength} digits`,
                         },
+                        validate: (v) => !isWeakPin(v) || WEAK_PIN_MESSAGE,
                       }
                 )}
               />
@@ -442,13 +441,13 @@ export default function SettingsPage() {
             <option value="admin">Administrator</option>
           </Select>
           <PasswordInput
-            label="Password"
+            label="PIN or password"
             required
             hint={passwordRuleMessage(newUserRole)}
             error={newUserForm.formState.errors.password?.message}
             {...newUserForm.register('password', {
-              required: 'Password is required',
-              validate: (v) => isValidPasswordForRole(v, newUserRole) || passwordRuleMessage(newUserRole),
+              required: 'PIN or password is required',
+              validate: (v) => checkNewPassword(v, newUserRole),
             })}
           />
           <Input
@@ -497,16 +496,12 @@ export default function SettingsPage() {
             })}
           />
           <PasswordInput
-            label="New Password"
+            label="New PIN or password"
             autoComplete="new-password"
-            hint={
-              editRole === 'admin'
-                ? 'Leave blank to keep the current password. Admins may use a 4 or 6 digit PIN.'
-                : 'Leave blank to keep the current password.'
-            }
+            hint={`${passwordRuleMessage(editRole)}. Leave blank to keep the current one.`}
             error={editForm.formState.errors.password?.message}
             {...editForm.register('password', {
-              validate: (v) => !v || isValidPasswordForRole(v, editRole) || passwordRuleMessage(editRole),
+              validate: (v) => !v || checkNewPassword(v, editRole),
             })}
           />
           <div className="flex justify-end gap-2">

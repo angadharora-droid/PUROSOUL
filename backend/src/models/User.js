@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema(
         validator(value) {
           return isValidPasswordForRole(value, this.role);
         },
-        message: 'Password must be at least 8 characters (admins may use a 4 or 6 digit PIN)',
+        message: 'Use a 6-digit PIN, or a password of at least 8 characters (admins may also use a 4-digit PIN)',
       },
     },
     role: { type: String, enum: ROLES, required: true, default: 'sales' },

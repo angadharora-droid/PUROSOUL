@@ -2,7 +2,7 @@ import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { logAudit } from '../services/audit.service.js';
-import { phonesMatch, isValidPasswordForRole, passwordRuleMessage } from '../utils/credentials.js';
+import { phonesMatch, newPasswordError } from '../utils/credentials.js';
 
 /** True when another user already has this phone number (compared on digits, not formatting). */
 async function phoneTaken(phone, excludeId) {
@@ -31,7 +31,7 @@ export const create = asyncHandler(async (req, res) => {
 });
 
 export const update = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id);
+  const user = await User.findById(req.params.id).select('+loginAttempts +lockUntil');
   if (!user) throw new ApiError(404, 'User not found');
   if (String(user._id) === String(req.user._id) && req.body.isActive === false) {
     throw new ApiError(400, 'You cannot deactivate your own account');
@@ -50,10 +50,12 @@ export const update = asyncHandler(async (req, res) => {
 
   if (req.body.password) {
     // Validate against the target account's role (after any role change above).
-    if (!isValidPasswordForRole(req.body.password, user.role)) {
-      throw new ApiError(422, passwordRuleMessage(user.role));
-    }
+    const error = newPasswordError(req.body.password, user.role);
+    if (error) throw new ApiError(422, error);
     user.password = req.body.password;
+    // A reset by an admin also lifts any wrong-try lock on the account.
+    user.loginAttempts = 0;
+    user.lockUntil = undefined;
   }
 
   await user.save();

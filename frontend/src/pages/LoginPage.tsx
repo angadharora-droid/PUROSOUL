@@ -76,12 +76,12 @@ export default function LoginPage() {
               })}
             />
             <PasswordInput
-              label="Password"
-              placeholder="••••••••"
+              label="PIN or password"
+              placeholder="6-digit PIN or password"
               autoComplete="current-password"
               required
               error={errors.password?.message}
-              {...register('password', { required: 'Password is required' })}
+              {...register('password', { required: 'PIN or password is required' })}
             />
             <Button type="submit" className="w-full" loading={submitting}>
               Sign in

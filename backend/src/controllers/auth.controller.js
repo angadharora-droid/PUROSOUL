@@ -82,7 +82,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   const user = await User.findById(req.user._id).select('+password');
   if (!(await user.comparePassword(currentPassword))) {
-    throw new ApiError(401, 'Current password is incorrect');
+    throw new ApiError(401, 'Current PIN/password is incorrect');
   }
   user.password = newPassword;
   await user.save();

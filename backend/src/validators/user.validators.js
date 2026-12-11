@@ -1,6 +1,6 @@
 import { body } from 'express-validator';
 import { ROLES } from '../config/constants.js';
-import { isValidPasswordForRole, passwordRuleMessage } from '../utils/credentials.js';
+import { newPasswordError } from '../utils/credentials.js';
 
 const phoneRule = body('phone')
   .optional({ values: 'falsy' })
@@ -18,8 +18,8 @@ export const createUserRules = [
   body('name').trim().notEmpty().withMessage('Name is required').isLength({ max: 80 }),
   body('email').isEmail().withMessage('A valid email is required').normalizeEmail(),
   body('password').custom((value, { req }) => {
-    const role = req.body.role || 'sales';
-    if (!isValidPasswordForRole(value, role)) throw new Error(passwordRuleMessage(role));
+    const error = newPasswordError(value, req.body.role || 'sales');
+    if (error) throw new Error(error);
     return true;
   }),
   body('role').isIn(ROLES).withMessage('Invalid role'),
@@ -30,6 +30,6 @@ export const updateUserRules = [
   body('isActive').optional().isBoolean().toBoolean(),
   body('role').optional().isIn(ROLES).withMessage('Invalid role'),
   // Role-aware strength check happens in the controller, where the target user's role is known.
-  body('password').optional().isString().notEmpty().withMessage('Password cannot be empty'),
+  body('password').optional().isString().notEmpty().withMessage('PIN or password cannot be empty'),
   phoneRule,
 ];
